@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, use } from 'react'
+import { useState, use, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -23,6 +23,7 @@ import {
   PRIORIDADE_CHAMADO_LABEL,
   CriarChamadoSchema,
 } from '@/modules/chamados/chamados.types'
+import { podeCriar } from '@/modules/chamados/chamados.rules'
 import type { TipoChamado, PrioridadeChamado } from '@/services/chamados.service'
 
 // ── Tipos do fluxo (discriminated union — sem combinações inválidas) ────────
@@ -55,6 +56,13 @@ export default function NovoChamadoPage({
 
   const ehAdmin = user?.role === 'tenant_admin' || user?.role === 'super_admin'
   const { blocosChamado, blocosCarregando, usuarios, criar } = useChamados({ ehAdmin, comBlocos: true })
+
+  // Abrir chamado é separado de operar: operator opera mas não cria.
+  // Se cair aqui por URL direta, volta para o painel.
+  const naoPodeCriar = user !== null && !podeCriar(user.role)
+  useEffect(() => {
+    if (naoPodeCriar) router.replace(`/${tenantSlug}/chamados`)
+  }, [naoPodeCriar, router, tenantSlug])
 
   const [estado, setEstado] = useState<Etapa>({ etapa: 'ambiente' })
   // Levantado para a página (em vez de interno ao seletor) para sobreviver
